@@ -37,7 +37,8 @@ SUMBER_BOBOT_CF = (
     "bobotnya) dan belum divalidasi oleh pakar medis/K3. CF fakta berasal dari tingkat keyakinan pengguna "
     "(0.0-1.0). Dalam satu aturan, operator AND memakai min dan OR memakai max; CF aturan = CF kondisi x CF_pakar; "
     "beberapa aturan yang menuju kesimpulan sama digabung dengan CF_gabungan = CF1 + CF2 x (1 - CF1) "
-    "(Shortliffe & Buchanan, 1975)."
+    "(Shortliffe & Buchanan, 1975). Aturan R13-R15 menghasilkan fakta turunan P1 yang dipakai R16. "
+    "Tingkat risiko tertinggi dengan CF >= 0.2 dipilih sebagai kesimpulan utama."
 )
 
 # ==============================================================================
@@ -107,7 +108,7 @@ KESIMPULAN_INFO = {
 }
 
 # ==============================================================================
-# 3. BASIS ATURAN: 12 ATURAN IF-THEN + BOBOT PAKAR (CF_pakar) (MINIMAL 10)
+# 3. BASIS ATURAN: 18 ATURAN IF-THEN + BOBOT PAKAR (CF_pakar) (MINIMAL 10)
 # ==============================================================================
 ATURAN_CF = [
     {
@@ -218,7 +219,67 @@ ATURAN_CF = [
         "cf_pakar": 0.50,
         "deskripsi": "Keluhan awal ringan berupa batuk pagi/kering ATAU tenggorokan kering/serak",
     },
+    {
+        "id": "R13",
+        "kategori": "Aturan Antara",
+        "operator": "AND",
+        "kondisi": ["F01", "F05"],
+        "kesimpulan": "P1",
+        "cf_pakar": 1.00,
+        "deskripsi": "Perokok aktif rutin DAN durasi >= 3 tahun",
+    },
+    {
+        "id": "R14",
+        "kategori": "Aturan Antara",
+        "operator": "AND",
+        "kondisi": ["F03", "F05"],
+        "kesimpulan": "P1",
+        "cf_pakar": 0.80,
+        "deskripsi": "Paparan pasif di tempat kerja DAN durasi >= 3 tahun",
+    },
+    {
+        "id": "R15",
+        "kategori": "Aturan Antara",
+        "operator": "AND",
+        "kondisi": ["F04", "F05"],
+        "kesimpulan": "P1",
+        "cf_pakar": 0.80,
+        "deskripsi": "Paparan pasif di rumah/perjalanan DAN durasi >= 3 tahun",
+    },
+    {
+        "id": "R16",
+        "kategori": "Aturan Lanjutan",
+        "operator": "AND",
+        "kondisi": ["P1", "F10"],
+        "kesimpulan": "K4",
+        "cf_pakar": 0.80,
+        "deskripsi": "Paparan jangka panjang (fakta turunan P1) DAN sesak napas",
+    },
+    {
+        "id": "R17",
+        "kategori": "Aturan Gejala Tunggal",
+        "operator": "OR",
+        "kondisi": ["F10"],
+        "kesimpulan": "K3",
+        "cf_pakar": 0.60,
+        "deskripsi": "Sesak napas saat aktivitas",
+    },
+    {
+        "id": "R18",
+        "kategori": "Aturan Gejala Tunggal",
+        "operator": "OR",
+        "kondisi": ["F07", "F09"],
+        "kesimpulan": "K2",
+        "cf_pakar": 0.50,
+        "deskripsi": "Batuk berdahak ATAU mudah lelah / napas berat",
+    },
 ]
+
+# Fakta turunan: dihasilkan oleh aturan, lalu dipakai sebagai premis aturan lain (chaining)
+FAKTA_TURUNAN = {"P1": "Paparan asap rokok jangka panjang"}
+
+# Ambang CF agar suatu tingkat risiko layak dipertimbangkan (mengacu ambang 0,2 pada MYCIN)
+AMBANG_CF = 0.2
 
 # Preset skenario untuk memudahkan pengujian dan demonstrasi
 PRESET_SKENARIO = {
@@ -252,7 +313,7 @@ PRESET_SKENARIO = {
         "peran": "Pekerja shift pabrik",
         "nilai": {"F01": 0.8, "F09": 0.6, "F11": 0.8},
     },
-        "redflag_rendah": {
+    "redflag_rendah": {
         "label": "Uji 6: Red Flag dengan Keyakinan Rendah (K5 diprioritaskan)",
         "nama": "Budi S.",
         "peran": "Driver operasional",
@@ -287,103 +348,87 @@ def jalankan_forward_chaining(fakta_user: dict[str, float]) -> dict:
     ]
 
     aturan_aktif = []
-    aturan_tidak_aktif = []
     langkah_inferensi = []
     skor_per_kesimpulan = {}
+    memori_kerja = dict(fakta_terpenuhi)  # fakta awal + fakta turunan
+    belum_aktif = list(ATURAN_CF)
+    siklus = 0
 
-    for aturan in ATURAN_CF:
-        kondisi_ids = aturan["kondisi"]
-        op = aturan["operator"]
+    # Forward chaining berulang: berhenti bila tidak ada lagi aturan yang dapat aktif
+    while True:
+        siklus += 1
+        snapshot = dict(memori_kerja)
+        siap = []
+        for aturan in belum_aktif:
+            ada = [fid for fid in aturan["kondisi"] if fid in snapshot]
+            cukup = len(ada) == len(aturan["kondisi"]) if aturan["operator"] == "AND" else bool(ada)
+            if cukup:
+                siap.append((aturan, ada))
+        if not siap:
+            break
 
-        if op == "AND":
-            terpenuhi = all(fid in fakta_terpenuhi for fid in kondisi_ids)
-            if terpenuhi:
-                vals = [fakta_terpenuhi[fid] for fid in kondisi_ids]
-                cf_kondisi = round(min(vals), 4)
-                cf_aturan = round(cf_kondisi * aturan["cf_pakar"], 4)
+        for aturan, ada in siap:
+            op = aturan["operator"]
+            fungsi = min if op == "AND" else max
+            vals = [snapshot[fid] for fid in ada]
+            cf_kondisi = round(fungsi(vals), 4)
+            cf_aturan = round(cf_kondisi * aturan["cf_pakar"], 4)
+            kes_id = aturan["kesimpulan"]
+            tujuan = memori_kerja if kes_id in FAKTA_TURUNAN else skor_per_kesimpulan
 
-                kes_id = aturan["kesimpulan"]
-                if kes_id not in skor_per_kesimpulan:
-                    skor_per_kesimpulan[kes_id] = cf_aturan
-                    metode_gabung = f"Inisialisasi CF = {cf_aturan:.4f}"
-                else:
-                    cf_lama = skor_per_kesimpulan[kes_id]
-                    cf_baru = gabungkan_cf(cf_lama, cf_aturan)
-                    skor_per_kesimpulan[kes_id] = cf_baru
-                    metode_gabung = f"Kombinasi CF: {cf_lama:.4f} + {cf_aturan:.4f}*(1 - {cf_lama:.4f}) = {cf_baru:.4f}"
-
-                aturan_aktif.append({
-                    **aturan,
-                    "cf_kondisi": cf_kondisi,
-                    "cf_hasil": cf_aturan,
-                    "detail_fakta": [f"{fid} (CF={fakta_terpenuhi[fid]:.1f})" for fid in kondisi_ids],
-                })
-                langkah_inferensi.append(
-                    f"[{aturan['id']}] AKTIF (AND): min({', '.join(f'{v:.1f}' for v in vals)}) = {cf_kondisi:.4f} "
-                    f"x CF_pakar({aturan['cf_pakar']:.2f}) = {cf_aturan:.4f} -> {kes_id} | {metode_gabung}"
-                )
+            if kes_id not in tujuan:
+                tujuan[kes_id] = cf_aturan
+                metode_gabung = f"Inisialisasi CF = {cf_aturan:.4f}"
             else:
-                aturan_tidak_aktif.append(aturan["id"])
-                langkah_inferensi.append(
-                    f"[{aturan['id']}] Tidak aktif (AND): tidak semua fakta {', '.join(kondisi_ids)} bernilai CF > 0."
-                )
+                cf_lama = tujuan[kes_id]
+                tujuan[kes_id] = gabungkan_cf(cf_lama, cf_aturan)
+                metode_gabung = f"Kombinasi CF: {cf_lama:.4f} + {cf_aturan:.4f}*(1 - {cf_lama:.4f}) = {tujuan[kes_id]:.4f}"
 
-        elif op == "OR":
-            vals = [fakta_terpenuhi[fid] for fid in kondisi_ids if fid in fakta_terpenuhi]
-            if vals:
-                cf_kondisi = round(max(vals), 4)
-                cf_aturan = round(cf_kondisi * aturan["cf_pakar"], 4)
+            aturan_aktif.append({
+                **aturan,
+                "cf_kondisi": cf_kondisi,
+                "cf_hasil": cf_aturan,
+                "detail_fakta": [f"{fid} (CF={snapshot[fid]:.2f})" for fid in ada],
+            })
+            langkah_inferensi.append(
+                f"[Siklus {siklus}] [{aturan['id']}] AKTIF ({op}): {fungsi.__name__}({', '.join(f'{v:.2f}' for v in vals)}) "
+                f"= {cf_kondisi:.4f} x CF_pakar({aturan['cf_pakar']:.2f}) = {cf_aturan:.4f} -> {kes_id} | {metode_gabung}"
+            )
+            belum_aktif.remove(aturan)
 
-                kes_id = aturan["kesimpulan"]
-                if kes_id not in skor_per_kesimpulan:
-                    skor_per_kesimpulan[kes_id] = cf_aturan
-                    metode_gabung = f"Inisialisasi CF = {cf_aturan:.4f}"
-                else:
-                    cf_lama = skor_per_kesimpulan[kes_id]
-                    cf_baru = gabungkan_cf(cf_lama, cf_aturan)
-                    skor_per_kesimpulan[kes_id] = cf_baru
-                    metode_gabung = f"Kombinasi CF: {cf_lama:.4f} + {cf_aturan:.4f}*(1 - {cf_lama:.4f}) = {cf_baru:.4f}"
-
-                terpenuhi_list = [f"{fid} (CF={fakta_terpenuhi[fid]:.1f})" for fid in kondisi_ids if fid in fakta_terpenuhi]
-                aturan_aktif.append({
-                    **aturan,
-                    "cf_kondisi": cf_kondisi,
-                    "cf_hasil": cf_aturan,
-                    "detail_fakta": terpenuhi_list,
-                })
-                langkah_inferensi.append(
-                    f"[{aturan['id']}] AKTIF (OR): max({', '.join(f'{v:.1f}' for v in vals)}) = {cf_kondisi:.4f} "
-                    f"x CF_pakar({aturan['cf_pakar']:.2f}) = {cf_aturan:.4f} -> {kes_id} | {metode_gabung}"
-                )
-            else:
-                aturan_tidak_aktif.append(aturan["id"])
-                langkah_inferensi.append(
-                    f"[{aturan['id']}] Tidak aktif (OR): tidak ada fakta {', '.join(kondisi_ids)} yang bernilai CF > 0."
-                )
+    aturan_tidak_aktif = [a["id"] for a in belum_aktif]
+    if aturan_tidak_aktif:
+        langkah_inferensi.append(f"Aturan tidak aktif (premis belum terpenuhi): {', '.join(aturan_tidak_aktif)}.")
 
     red_flag_aktif = any(r["id"] == "R10" for r in aturan_aktif)
 
-    if not skor_per_kesimpulan:
-        kesimpulan_utama = {
-            **KESIMPULAN_INFO["K1"],
-            "cf_akhir": 0.80,
-            "persen_keyakinan": 80.0,
-        }
-        langkah_inferensi.append(
-            "[DEFAULT] Tidak ada fakta paparan/gejala (CF > 0) yang aktif -> Menetapkan kesimpulan K1 (Risiko Sangat Rendah) dengan CF = 0.8000."
-        )
+    if not skor_per_kesimpulan and fakta_terpenuhi:
+        # Pengaman: fakta ada tetapi tidak membentuk aturan (input tidak konsisten)
+        raise ValueError("Kombinasi fakta tidak konsisten; periksa kembali masukan.")
+
+    if not fakta_terpenuhi:
+        # K1 hanya bila benar-benar tidak ada paparan maupun gejala; CF tidak dihitung
+        kesimpulan_utama = {**KESIMPULAN_INFO["K1"], "cf_akhir": None, "persen_keyakinan": None}
+        langkah_inferensi.append("[DEFAULT] Semua fakta bernilai 0 -> K1 (tanpa perhitungan CF).")
     else:
-        if red_flag_aktif and "K5" in skor_per_kesimpulan:
+        if red_flag_aktif:
             kes_terbaik_id = "K5"
             langkah_inferensi.append(
                 "[PRIORITAS] Aturan tanda bahaya R10 aktif -> K5 ditetapkan sebagai kesimpulan utama "
                 "terlepas dari CF kesimpulan lain."
             )
         else:
-            kes_terbaik_id = max(
-                skor_per_kesimpulan.keys(),
-                key=lambda k: (skor_per_kesimpulan[k], KESIMPULAN_INFO[k]["prioritas"])
-            )
+            layak = [k for k, v in skor_per_kesimpulan.items() if v >= AMBANG_CF]
+            if layak:
+                kes_terbaik_id = max(layak, key=lambda k: KESIMPULAN_INFO[k]["prioritas"])
+                langkah_inferensi.append(
+                    f"[KEPUTUSAN] Dipilih tingkat risiko tertinggi dengan CF >= {AMBANG_CF}: {kes_terbaik_id}."
+                )
+            else:
+                kes_terbaik_id = max(skor_per_kesimpulan, key=skor_per_kesimpulan.get)
+                langkah_inferensi.append(
+                    f"[KEPUTUSAN] Tidak ada CF >= {AMBANG_CF} -> dipilih CF terbesar: {kes_terbaik_id}."
+                )
         cf_akhir = skor_per_kesimpulan[kes_terbaik_id]
         kesimpulan_utama = {
             **KESIMPULAN_INFO[kes_terbaik_id],
@@ -450,11 +495,13 @@ def index():
 
         if not nama_responden:
             errors.append("Nama atau inisial pengguna wajib diisi.")
-        elif len(nama_responden) < 2:
-            errors.append("Nama atau inisial pengguna minimal 2 karakter.")
+        elif len(nama_responden) < 2 or not any(c.isalpha() for c in nama_responden):
+            errors.append("Nama atau inisial pengguna minimal 2 karakter dan mengandung huruf.")
 
         if not peran_kerja:
             errors.append("Jenis pekerjaan / peran kerja wajib diisi (misalnya: staf kantor, operator lapangan, driver).")
+        elif len(peran_kerja) < 3 or not any(c.isalpha() for c in peran_kerja):
+            errors.append("Jenis pekerjaan minimal 3 karakter dan mengandung huruf.")
 
         valid_cf_set = {val for val, _ in OPSI_KEYAKINAN}
 
@@ -469,6 +516,12 @@ def index():
                     selected_values[fid] = val
             except ValueError:
                 errors.append(f"Format input pada {f['kode']} harus berupa angka desimal 0.0 - 1.0.")
+
+        # Validasi konsistensi antar-fakta
+        if selected_values["F02"] > 0 and selected_values["F01"] == 0:
+            errors.append("G02 (konsumsi rokok tinggi) hanya dapat diisi bila G01 (perokok aktif) juga diisi.")
+        if selected_values["F05"] > 0 and not any(selected_values[f] > 0 for f in ("F01", "F03", "F04")):
+            errors.append("G05 (durasi) memerlukan salah satu paparan: G01, G03, atau G04.")
 
         if not errors:
             hasil = jalankan_forward_chaining(selected_values)
@@ -491,4 +544,4 @@ def index():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)

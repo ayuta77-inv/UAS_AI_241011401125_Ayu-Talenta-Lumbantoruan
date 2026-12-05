@@ -14,9 +14,11 @@ Aplikasi web prototipe akademik berbasis **Python (Flask)** untuk skrining risik
 ## Fitur & Spesifikasi
 
 - 12 fakta/gejala (`F01`-`F12`) dengan skala keyakinan pengguna `0.0`-`1.0`.
-- 12 aturan IF-THEN (`R01`-`R12`) dengan operator AND (min) dan OR (max), bobot `CF_pakar`, serta aturan tanda bahaya (red flag).
+- 18 aturan IF-THEN (`R01`-`R18`), termasuk fakta turunan `P1` (R13-R15) yang dipakai R16, dengan operator AND (min) dan OR (max), bobot `CF_pakar`, serta aturan tanda bahaya (red flag).
 - 5 tingkat kesimpulan (`K1`-`K5`) beserta ringkasan kondisi dan rekomendasi pencegahan awal.
 - Menampilkan aturan aktif, perhitungan CF, jejak langkah inferensi, validasi input, preset skenario uji cepat (Uji 1 sampai Uji 7), dan fitur reset.
+- Tanpa red flag, dipilih tingkat risiko tertinggi dengan CF >= 0.2; K1 hanya bila semua fakta 0.
+- Validasi konsistensi: G02 memerlukan G01; G05 memerlukan G01, G03, atau G04.
 - Aturan red flag (R10) diprioritaskan: bila aktif, K5 menjadi kesimpulan utama terlepas dari nilai CF kesimpulan lain.
 
 ## Cara Menjalankan
@@ -35,7 +37,7 @@ Tujuh skenario uji cepat tersedia sebagai tombol preset di halaman utama (Uji 1 
 
 ## Struktur Proyek
 
-sistem-pakar-risiko-rokok/
+uas_ai_241011401125/
 
 - app.py
 - requirements.txt
@@ -45,20 +47,18 @@ sistem-pakar-risiko-rokok/
 
 ## Sumber Pengetahuan
 
-- Hidayat, A., & Gumilang, G. (2017). Sistem pakar diagnosis penyakit yang disebabkan oleh rokok dengan metode forward chaining. Jurnal Teknik Informatika, 5(2), 1-10.
+- Hidayat, A., & Gumilang, G. (2017). Sistem pakar diagnosis penyakit yang disebabkan oleh rokok dengan metode forward chaining. Jutekin (Jurnal Teknik Informatika), 5(2). https://jurnal.stmik-dci.ac.id/index.php/jutekin/article/view/179
 - Njoo, S., Gunadi, K., & Palit, H. N. (t.t.). Sistem pakar pendiagnosa infeksi saluran pernafasan akut (ISPA) dengan metode forward chaining dan certainty factor. Universitas Kristen Petra.
+- Buchanan, B. G., & Shortliffe, E. H. (1984). Rule-based expert systems: The MYCIN experiments. Addison-Wesley.
 - Shortliffe, E. H., & Buchanan, B. G. (1975). A model of inexact reasoning in medicine. Mathematical Biosciences, 23(3-4), 351-379.
 
 Nilai `CF_pakar` merupakan estimasi penulis berdasarkan kajian literatur dan belum divalidasi oleh pakar medis/K3.
 
 ## Pernyataan Penggunaan AI Generatif
 
-Perancangan draf awal struktur basis pengetahuan, logika inferensi Forward Chaining dan Certainty Factor, serta antarmuka aplikasi web pada proyek ini dibantu menggunakan AI generatif (Gemini dan Claude). Alat bantu AI juga digunakan untuk memeriksa kesesuaian proyek dengan panduan UAS, merapikan logika prioritas tanda bahaya (red flag), memverifikasi hasil skenario uji terhadap kode, serta membantu menyusun README dan pembaruan laporan. Seluruh kode program, bobot aturan, pengujian skenario, serta dokumentasi telah diperiksa, dijalankan, diverifikasi, dan disesuaikan secara mandiri oleh penulis.
+Draf awal basis pengetahuan, logika inferensi, dan antarmuka dibantu AI generatif (Gemini dan Claude). Claude juga digunakan untuk meninjau kesesuaian dengan panduan UAS, merevisi kode (aturan R13-R18, fakta turunan P1, aturan keputusan, validasi input), menjalankan skenario uji, serta menyusun README dan laporan. Penulis bertanggung jawab memeriksa dan memahami seluruh kode, bobot, dan hasil uji.
 
 ## Batasan Sistem
 
 Prototipe akademik ini hanya alat bantu skrining risiko awal dan edukasi pencegahan; bukan pengganti pemeriksaan maupun diagnosis tenaga medis profesional. Aplikasi tidak menyimpan data pengguna.
 
-```
-
-```

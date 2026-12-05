@@ -257,8 +257,12 @@
         {{ hasil.kesimpulan_utama.kode }} — {{ hasil.kesimpulan_utama.tingkat }}
       </span>
       <p>
-        <strong>Nilai Certainty Factor (CF) Akhir:</strong> {{ hasil.kesimpulan_utama.cf_akhir }}
-        ({{ hasil.kesimpulan_utama.persen_keyakinan }}%)
+        <strong>Nilai Certainty Factor (CF) Akhir:</strong>
+        {% if hasil.kesimpulan_utama.cf_akhir is not none %}
+          {{ hasil.kesimpulan_utama.cf_akhir }} ({{ hasil.kesimpulan_utama.persen_keyakinan }}%)
+        {% else %}
+          tidak dihitung (tidak ada paparan maupun gejala yang dilaporkan)
+        {% endif %}
       </p>
       <p>{{ hasil.kesimpulan_utama.ringkasan }}</p>
 
