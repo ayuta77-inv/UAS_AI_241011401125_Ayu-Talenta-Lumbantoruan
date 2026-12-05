@@ -51,6 +51,4 @@ Perancangan draf awal struktur basis pengetahuan, logika inferensi Forward Chain
 ## Batasan Sistem
 
 Prototipe akademik ini hanya alat bantu skrining risiko awal dan edukasi pencegahan; bukan pengganti pemeriksaan maupun diagnosis tenaga medis profesional. Aplikasi tidak menyimpan data pengguna.
-```[cite: 1, 3, 5, 7, 8, 9]
-
-Boleh klik butang salin di penjuru blok tersebut, tampal ke `README.md`, simpan, dan *push* ke GitHub. Selepas ini, kita boleh teruskan dengan bahagian **Daftar Isi** pada laporan jika sedia.
+```
