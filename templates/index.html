@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Pakar Skrining Risiko Awal Paparan Rokok (Pekerja)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --border: #e5e7eb;
+      --danger-bg: #fef2f2;
+      --danger-border: #fca5a5;
+      --danger-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 28px auto;
+      padding: 0 16px 48px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.55rem; color: #111827; }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; color: #111827; }
+    h3 { margin: 18px 0 8px; font-size: 1rem; color: #111827; }
+    p.muted { color: var(--muted); margin: 0 0 12px; font-size: 0.95rem; }
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .pill {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 4px;
+    }
+    .preset-link {
+      font-size: 0.82rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .preset-link:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+    input[type="text"], select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+    .fakta-item {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .fakta-item:last-child { border-bottom: none; }
+    @media (max-width: 680px) {
+      .fakta-item { grid-template-columns: 1fr; }
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    button, a.btn-reset {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e5e7eb; color: #1f2937; }
+    .btn-secondary:hover { background: #d1d5db; }
+    .alert-error {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+    .alert-error ul { margin: 6px 0 0 18px; padding: 0; }
+    .alert-redflag {
+      background: #fef2f2;
+      border: 1px solid #f87171;
+      color: #7f1d1d;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin: 10px 0 14px;
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .badge-safe { background: #dcfce7; color: #166534; }
+    .badge-low { background: #dbeafe; color: #1e40af; }
+    .badge-medium { background: #fef9c3; color: #854d0e; }
+    .badge-high { background: #ffedd5; color: #9a3412; }
+    .badge-critical { background: #fee2e2; color: #991b1b; }
+    .trace-list {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.83rem;
+      overflow-x: auto;
+    }
+    .trace-list div { padding: 4px 0; border-bottom: 1px solid #edf2f7; }
+    .trace-list div:last-child { border-bottom: none; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th { background: #f1f5f9; }
+    .disclaimer {
+      font-size: 0.85rem;
+      color: #4b5563;
+      background: #f9fafb;
+      border-left: 4px solid #6b7280;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-top: 14px;
+    }
+    details {
+      margin-top: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Sistem Pakar Skrining Risiko Awal Paparan Rokok pada Pekerja</h1>
+      <p class="muted">
+        Aplikasi skrining awal berbasis <strong>Forward Chaining + Certainty Factor (CF)</strong> (dengan deteksi prioritas
+        tanda bahaya / <em>red flag</em>) untuk membantu pekerja mengenali tingkat risiko awal terkait paparan asap
+        rokok (aktif/pasif) dan gejala saluran napas awal serta langkah pencegahan dini.
+      </p>
+      <p class="muted">
+        <strong>Cara penggunaan:</strong> (1) Isi nama/inisial dan jenis pekerjaan (atau pilih contoh uji cepat di bawah),
+        (2) Sesuaikan tingkat keyakinan pada 12 fakta/gejala (0.0 jika tidak dialami), (3) Klik <em>Proses Penalaran</em>
+        untuk melihat hasil, aturan aktif, dan langkah inferensi, atau klik <em>Konsultasi Ulang</em> untuk menguji kasus lain.
+      </p>
+      <div class="meta-pills">
+        <span class="pill">12 Fakta/Gejala</span>
+        <span class="pill">{{ total_aturan }} Aturan IF-THEN</span>
+        <span class="pill">{{ total_kesimpulan }} Tingkat Kesimpulan</span>
+        <span class="pill">Forward Chaining + CF</span>
+      </div>
+
+      <div class="preset-bar" aria-label="Contoh skenario uji cepat">
+        {% for key, p in preset_skenario.items() %}
+        <a class="preset-link" href="/?preset={{ key }}">{{ p.label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if errors %}
+    <div class="alert-error">
+      <strong>Validasi Input Gagal:</strong>
+      <ul>
+        {% for err in errors %}
+        <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if hasil %}
+    <div class="card">
+      <h2>Hasil Penalaran Sistem Pakar</h2>
+      <p class="muted">
+        Responden: <strong>{{ hasil.nama_responden }}</strong> | Peran/Pekerjaan: <strong>{{ hasil.peran_kerja }}</strong>
+      </p>
+
+      <span class="badge badge-{{ hasil.kesimpulan_utama.badge }}">
+        {{ hasil.kesimpulan_utama.kode }} — {{ hasil.kesimpulan_utama.tingkat }}
+      </span>
+      <p>
+        <strong>Nilai Certainty Factor (CF) Akhir:</strong> {{ hasil.kesimpulan_utama.cf_akhir }}
+        ({{ hasil.kesimpulan_utama.persen_keyakinan }}%)
+      </p>
+      <p>{{ hasil.kesimpulan_utama.ringkasan }}</p>
+
+      {% if hasil.red_flag_aktif %}
+      <div class="alert-redflag">
+        <strong>Peringatan Tanda Bahaya (Aturan R10 Aktif):</strong> Terdeteksi indikasi nyeri/tidak nyaman di dada atau
+        mengi/dahak bercampur darah. Disarankan segera menghentikan paparan dan memeriksakan diri ke fasilitas medis.
+      </div>
+      {% endif %}
+
+      <h3>Rekomendasi Pencegahan Awal</h3>
+      <ul>
+        {% for saran in hasil.kesimpulan_utama.pencegahan %}
+        <li>{{ saran }}</li>
+        {% endfor %}
+      </ul>
+
+      {% if hasil.ringkasan_kesimpulan %}
+      <h3>Ringkasan Skor Kesimpulan Terpicu</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Tingkat Kesimpulan</th>
+            <th>CF Gabungan</th>
+            <th>Persentase</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in hasil.ringkasan_kesimpulan %}
+          <tr>
+            <td>{{ item.kode }}</td>
+            <td>{{ item.tingkat }}</td>
+            <td>{{ item.cf_akhir }}</td>
+            <td>{{ item.persen_keyakinan }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+
+      <h3>Aturan Aktif ({{ hasil.aturan_aktif | length }} dari {{ total_aturan }} aturan terpicu)</h3>
+      {% if hasil.aturan_aktif %}
+      <table>
+        <thead>
+          <tr>
+            <th>ID Aturan</th>
+            <th>Kategori</th>
+            <th>Kondisi Terpenuhi</th>
+            <th>CF Kondisi</th>
+            <th>CF Pakar</th>
+            <th>CF Aturan</th>
+            <th>Kesimpulan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in hasil.aturan_aktif %}
+          <tr>
+            <td><strong>{{ r.id }}</strong> ({{ r.operator }})</td>
+            <td>{{ r.kategori }}</td>
+            <td>{{ r.detail_fakta | join(", ") }}</td>
+            <td>{{ r.cf_kondisi }}</td>
+            <td>{{ r.cf_pakar }}</td>
+            <td>{{ r.cf_hasil }}</td>
+            <td>{{ r.kesimpulan }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">Tidak ada aturan IF-THEN dengan kondisi CF > 0 yang terpicu.</p>
+      {% endif %}
+
+      <h3>Jejak Langkah Inferensi (Forward Chaining + CF)</h3>
+      <div class="trace-list">
+        {% for langkah in hasil.langkah_inferensi %}
+        <div>{{ loop.index }}. {{ langkah }}</div>
+        {% endfor %}
+      </div>
+
+      <details>
+        <summary>Evaluasi Fakta Non-Aktif (CF = 0.0) & Sumber Bobot CF</summary>
+        <p style="margin-top: 8px;">
+          <strong>Fakta tidak aktif ({{ hasil.fakta_tidak_aktif | length }}):</strong>
+          {% if hasil.fakta_tidak_aktif %}
+            {{ hasil.fakta_tidak_aktif | map(attribute='kode') | join(', ') }}
+          {% else %}
+            Tidak ada
+          {% endif %}
+        </p>
+        <p style="margin-bottom: 0;"><strong>Sumber & Kombinasi Bobot:</strong> {{ hasil.sumber_bobot }}</p>
+      </details>
+
+      <div class="disclaimer">
+        <strong>Batasan Sistem:</strong> Prototipe akademik ini berfungsi sebagai alat bantu skrining risiko awal dan edukasi
+        pencegahan pada pekerja; bukan pengganti pemeriksaan maupun diagnosis tenaga medis profesional.
+      </div>
+
+      <div class="btn-row">
+        <a href="/" class="btn-secondary btn-reset">Konsultasi Ulang / Skenario Baru</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <h2>Form Masukan Fakta & Gejala</h2>
+      <form method="POST" action="/">
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="nama_responden">Nama / Inisial Pekerja *</label>
+            <input
+              type="text"
+              id="nama_responden"
+              name="nama_responden"
+              value="{{ nama_responden }}"
+              placeholder="Contoh: Budi S."
+            />
+          </div>
+          <div>
+            <label class="field-label" for="peran_kerja">Jenis Pekerjaan / Lingkungan Kerja *</label>
+            <input
+              type="text"
+              id="peran_kerja"
+              name="peran_kerja"
+              value="{{ peran_kerja }}"
+              placeholder="Contoh: Teknisi lapangan / Staf administrasi"
+            />
+          </div>
+        </div>
+
+        {% for f in fakta_gejala %}
+        <div class="fakta-item">
+          <div>
+            <strong>{{ f.kode }} ({{ f.id }})</strong> — {{ f.nama }}
+          </div>
+          <div>
+            <select name="{{ f.id }}" aria-label="{{ f.nama }}">
+              {% for nilai, label in opsi_keyakinan %}
+              <option value="{{ nilai }}" {% if (selected_values[f.id] - nilai) | abs < 0.001 %}selected{% endif %}>
+                {{ label }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        {% endfor %}
+
+        <div class="btn-row">
+          <button type="submit" class="btn-primary">Proses Penalaran</button>
+          <a href="/" class="btn-secondary btn-reset">Reset Form</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
