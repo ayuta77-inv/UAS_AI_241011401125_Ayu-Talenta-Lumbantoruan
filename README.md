@@ -1,7 +1,13 @@
 # Sistem Pakar Skrining Risiko Awal Paparan Rokok pada Pekerja
 
 **UAS Kecerdasan Buatan - Universitas Pamulang**
-Nama: Ayu Talenta Lumbantoruan | NIM: 241011401125 | Kelas: 05TPLP028 | Dosen: Hardiansyah, S.Kom., M.M., M.Kom.
+Nama: Ayu Talenta Lumbantoruan
+
+NIM: 241011401125
+
+Kelas: 05TPLP028
+
+Dosen: Hardiansyah, S.Kom., M.M., M.Kom.
 
 Aplikasi web prototipe akademik berbasis **Python (Flask)** untuk skrining risiko awal gangguan pernapasan terkait paparan asap rokok (aktif/pasif) pada pekerja, menggunakan **Forward Chaining** dan **Certainty Factor (CF)**, serta memberikan rekomendasi pencegahan dini.
 
@@ -30,6 +36,7 @@ Tujuh skenario uji cepat tersedia sebagai tombol preset di halaman utama (Uji 1 
 ## Struktur Proyek
 
 sistem-pakar-risiko-rokok/
+
 - app.py
 - requirements.txt
 - README.md
@@ -51,4 +58,7 @@ Perancangan draf awal struktur basis pengetahuan, logika inferensi Forward Chain
 ## Batasan Sistem
 
 Prototipe akademik ini hanya alat bantu skrining risiko awal dan edukasi pencegahan; bukan pengganti pemeriksaan maupun diagnosis tenaga medis profesional. Aplikasi tidak menyimpan data pengguna.
+
+```
+
 ```
